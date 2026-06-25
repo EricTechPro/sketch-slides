@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter>
+  </defs>
+  <rect width="640" height="360" fill="#1b1b1b"/>
+  <g filter="url(#w)" fill="none" stroke="#4dabf7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="40" y="40" width="560" height="280" rx="14"/>
+    <circle cx="160" cy="150" r="34"/>
+    <path d="M70 300 L240 180 L330 250 L430 150 L570 290"/>
+  </g>
+  <text x="320" y="345" text-anchor="middle" fill="#9aa0a6" font-family="Caveat, cursive" font-size="22">your image here — drop a file in this folder</text>
+</svg>

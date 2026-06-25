@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sketch Slides</title>
+
+<!-- Hand-drawn font: Excalidraw's Virgil, with a Caveat fallback -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  @font-face {
+    font-family: "Virgil";
+    src: url("https://excalidraw.com/Virgil.woff2") format("woff2");
+    font-display: swap;
+  }
+
+  :root {
+    --hand: "Virgil", "Caveat", "Comic Sans MS", cursive;
+    --accent: #4dabf7;     /* excalidraw blue */
+    --accent-2: #69db7c;   /* green */
+    --danger: #ff8787;     /* red */
+    --speed: .28s;
+  }
+
+  /* ---- DARK (default) ---- */
+  [data-theme="dark"] {
+    --bg: #121212;
+    --panel: #1e1e1e;
+    --ink: #e3e3e3;
+    --ink-dim: #9aa0a6;
+    --line: #3a3a3a;
+    --box: #1b1b1b;
+  }
+  /* ---- LIGHT ---- */
+  [data-theme="light"] {
+    --bg: #ffffff;
+    --panel: #f8f9fa;
+    --ink: #1e1e1e;
+    --ink-dim: #707070;
+    --line: #d0d0d0;
+    --box: #fbfbfb;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--hand);
+    overflow: hidden;
+    transition: background var(--speed), color var(--speed);
+  }
+
+  /* hand-drawn wobble applied to borders / icons */
+  .sketch { filter: url(#sketch); }
+
+  /* ---------- progress bar ---------- */
+  #progress {
+    position: fixed; top: 0; left: 0; height: 4px;
+    width: 0%; background: var(--accent);
+    z-index: 50; transition: width var(--speed) ease;
+  }
+
+  /* ---------- stage ---------- */
+  #stage {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 64px 80px 110px;
+  }
+  .slide {
+    width: min(960px, 100%);
+    text-align: center;
+    animation: fade var(--speed) ease;
+  }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .kicker {
+    font-family: var(--hand);
+    color: var(--accent);
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    font-size: 15px;
+    margin-bottom: 18px;
+  }
+  .title {
+    font-size: clamp(34px, 6vw, 64px);
+    line-height: 1.05;
+    margin: 0 0 14px;
+  }
+  .subtitle {
+    font-size: clamp(18px, 2.4vw, 26px);
+    color: var(--ink-dim);
+    margin: 0 0 8px;
+  }
+  .b { color: var(--accent); }
+  .g { color: var(--accent-2); }
+  .r { color: var(--danger); }
+
+  /* sketchy callout box */
+  .box {
+    display: inline-block;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    background: var(--box);
+    padding: 16px 24px;
+    margin: 22px 0;
+    font-size: clamp(16px, 2vw, 22px);
+    color: var(--ink);
+    max-width: 720px;
+  }
+
+  /* slide image */
+  .slide-img {
+    display: block;
+    margin: 24px auto;
+    max-width: min(680px, 90%);
+    max-height: 46vh;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    object-fit: contain;
+  }
+
+  /* columns w/ icons */
+  .cols {
+    display: flex; gap: clamp(24px, 7vw, 90px);
+    justify-content: center; align-items: flex-start;
+    margin-top: 34px; flex-wrap: wrap;
+  }
+  .col { width: 200px; }
+  .col svg { width: 56px; height: 56px; }
+  .col .heading { font-size: 22px; margin: 12px 0 6px; }
+  .col .text { font-size: 16px; color: var(--ink-dim); line-height: 1.35; }
+
+  .footnote { margin-top: 30px; font-size: 18px; color: var(--ink-dim); }
+
+  /* icon colors */
+  .ic-red    { color: var(--danger); }
+  .ic-green  { color: var(--accent-2); }
+  .ic-blue   { color: var(--accent); }
+  .ic-ink    { color: var(--ink); }
+  svg.icon { stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- chrome ---------- */
+  .hint {
+    position: fixed; bottom: 16px; left: 20px;
+    color: var(--ink-dim); font-size: 15px; user-select: none;
+  }
+  #controls {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px; z-index: 40;
+  }
+  .nav {
+    font-family: var(--hand); font-size: 20px;
+    background: var(--panel); color: var(--ink);
+    border: 2px solid var(--line); border-radius: 10px;
+    width: 40px; height: 34px; cursor: pointer;
+    transition: background var(--speed);
+  }
+  .nav:hover { background: var(--line); }
+  #scrub { width: 220px; accent-color: var(--accent); cursor: pointer; }
+  #counter { color: var(--ink-dim); font-size: 15px; min-width: 46px; text-align: center; }
+
+  #tools {
+    position: fixed; bottom: 16px; right: 20px;
+    display: flex; gap: 10px; z-index: 40;
+  }
+  .tbtn {
+    font-family: var(--hand); font-size: 16px;
+    background: var(--panel); color: var(--ink);
+    border: 2px solid var(--line); border-radius: 10px;
+    padding: 6px 12px; cursor: pointer;
+    transition: background var(--speed);
+  }
+  .tbtn:hover { background: var(--line); }
+  .tbtn.on { border-color: var(--accent); color: var(--accent); }
+
+  /* ---------- edit mode ---------- */
+  body.editing [contenteditable] {
+    outline: 1.5px dashed var(--line);
+    outline-offset: 4px; border-radius: 6px;
+  }
+  body.editing [contenteditable]:focus { outline-color: var(--accent); }
+
+  #editbar {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 8px; z-index: 60;
+    background: var(--panel); border: 2px solid var(--line);
+    border-radius: 12px; padding: 8px 10px;
+  }
+  body.editing #editbar { display: flex; flex-wrap: wrap; }
+  #editbar select, #editbar button {
+    font-family: var(--hand); font-size: 15px;
+    background: var(--bg); color: var(--ink);
+    border: 1.5px solid var(--line); border-radius: 8px;
+    padding: 5px 10px; cursor: pointer;
+  }
+  .editing-only { display: none; }
+  body.editing .editing-only { display: inline-flex; }
+</style>
+</head>
+<body>
+
+<!-- hand-drawn wobble filter -->
+<svg width="0" height="0" style="position:absolute">
+  <filter id="sketch">
+    <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="7" result="n" />
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" />
+  </filter>
+</svg>
+
+<div id="progress"></div>
+
+<!-- edit toolbar -->
+<div id="editbar">
+  <button data-act="addSlide">+ slide</button>
+  <button data-act="delSlide">− slide</button>
+  <button data-act="addCol">+ column</button>
+  <button data-act="delCol">− column</button>
+  <select id="layoutSel" title="layout"></select>
+  <button data-act="export">export</button>
+  <button data-act="import">import</button>
+  <button data-act="reset">reset</button>
+  <input type="file" id="importFile" accept="application/json" hidden />
+</div>
+
+<div id="stage"><div class="slide" id="slide"></div></div>
+
+<div class="hint">← → to move &nbsp;·&nbsp; <span id="modeHint">press E to edit</span></div>
+
+<div id="controls">
+  <button class="nav" id="prev">‹</button>
+  <input type="range" id="scrub" min="0" value="0" />
+  <button class="nav" id="next">›</button>
+  <span id="counter">1 / 1</span>
+</div>
+
+<div id="tools">
+  <button class="tbtn" id="themeBtn">☾ dark</button>
+  <button class="tbtn" id="editBtn">✎ edit</button>
+</div>
+
+<script>
+/* ----------------------------------------------------------------
+   Sketch Slides — a tiny Excalidraw-style deck.
+   Slides are plain data; the renderer turns them into HTML.
+   Edit mode makes the text contenteditable and lets you add /
+   remove slides + columns, then export the deck back to JSON.
+----------------------------------------------------------------- */
+
+const ICONS = {
+  none:    '',
+  lock:    '<svg class="icon sketch" viewBox="0 0 48 48"><rect x="12" y="22" width="24" height="18" rx="3"/><path d="M16 22v-5a8 8 0 0 1 16 0v5"/><circle cx="24" cy="30" r="2.4"/><path d="M24 32.4V35"/></svg>',
+  download:'<svg class="icon sketch" viewBox="0 0 48 48"><path d="M24 10v20"/><path d="M16 23l8 8 8-8"/><path d="M12 38h24"/></svg>',
+  laptopX: '<svg class="icon sketch" viewBox="0 0 48 48"><rect x="12" y="12" width="24" height="16" rx="2"/><path d="M8 34h32l-3-6H11z"/><path d="M19 16l10 8M29 16l-10 8"/></svg>',
+  server:  '<svg class="icon sketch" viewBox="0 0 48 48"><rect x="12" y="10" width="24" height="9" rx="2"/><rect x="12" y="21" width="24" height="9" rx="2"/><rect x="12" y="32" width="24" height="6" rx="2"/><circle cx="17" cy="14.5" r="1.4"/><circle cx="17" cy="25.5" r="1.4"/></svg>',
+  arrow:   '<svg class="icon sketch" viewBox="0 0 48 48"><path d="M10 24h26"/><path d="M28 16l8 8-8 8"/></svg>',
+  check:   '<svg class="icon sketch" viewBox="0 0 48 48"><path d="M12 25l8 9 16-20"/></svg>',
+  bulb:    '<svg class="icon sketch" viewBox="0 0 48 48"><path d="M24 8a12 12 0 0 0-7 21c1.5 1.3 2 2.5 2 4h10c0-1.5.5-2.7 2-4A12 12 0 0 0 24 8z"/><path d="M20 39h8M21 43h6"/></svg>',
+  gear:    '<svg class="icon sketch" viewBox="0 0 48 48"><circle cx="24" cy="24" r="6"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/></svg>',
+  pencil:  '<svg class="icon sketch" viewBox="0 0 48 48"><path d="M30 10l8 8-20 20-9 1 1-9z"/><path d="M27 13l8 8"/></svg>',
+};
+const ICON_KEYS = Object.keys(ICONS);
+
+/* ---- default deck ----
+   DECK:START  (the sketch-slides skill replaces everything between
+   DECK:START and DECK:END with a generated deck) */
+const DEFAULT_DECK = [
+  { layout: "title",
+    kicker: "an excalidraw-style deck",
+    title: "Sketch Slides",
+    subtitle: "hand-drawn slides in your browser — in <span class='b'>7</span> slides",
+    footnote: "press → to start" },
+
+  { layout: "callout",
+    kicker: "the idea",
+    title: "It looks <span class='b'>hand-drawn</span>",
+    callout: "Every border, icon and underline has a little wobble — same vibe as Excalidraw, but it runs as a slide deck.",
+    cols: [
+      { icon: "lock",     ic: "ic-red",   heading: "Closed", text: "Normal slide tools lock you into rigid boxes." },
+      { icon: "download", ic: "ic-green", heading: "Open",   text: "This is one HTML file you fully own and edit." },
+    ] },
+
+  { layout: "columns",
+    kicker: "the scary-sounding part",
+    title: '"<span class="b">753 billion</span> parameters"?',
+    callout: "Parameters are the tiny <span class='b'>dials</span> the model tuned while it learned. More dials, smarter model.",
+    cols: [
+      { icon: "laptopX", ic: "ic-red",  heading: "Too big",  text: "Way too large to run on your laptop." },
+      { icon: "arrow",   ic: "ic-blue", heading: "",         text: "" },
+      { icon: "server",  ic: "ic-green",heading: "So rent",  text: "Rent it online, for pennies." },
+    ] },
+
+  { layout: "columns",
+    kicker: "how it works",
+    title: "Slides are just <span class='b'>data</span>",
+    callout: "Each slide is a small object — a title, a callout, some columns. The renderer draws it.",
+    cols: [
+      { icon: "check", ic: "ic-green", heading: "Pick layout", text: "title · callout · columns" },
+      { icon: "check", ic: "ic-green", heading: "Add icons",   text: "sketch icon set built in" },
+      { icon: "check", ic: "ic-green", heading: "Theme it",    text: "dark ⇄ light, one click" },
+    ] },
+
+  { layout: "callout",
+    kicker: "the best part",
+    title: "Tweak any slide — <span class='g'>no AI needed</span>",
+    callout: "Hit <span class='b'>✎ edit</span> (or press E), click any text, and just type. Add or remove slides and columns, then export to JSON.",
+    cols: [
+      { icon: "pencil", ic: "ic-blue", heading: "Click",  text: "Text becomes editable inline." },
+      { icon: "gear",   ic: "ic-ink",  heading: "Adjust", text: "Layout, icons, columns." },
+    ] },
+
+  { layout: "title",
+    layout: "image",
+    kicker: "drop in a picture",
+    title: "Slides can hold <span class='b'>images</span>",
+    image: "demo.svg",
+    footnote: "in edit mode, click the image to swap it" },
+
+  { layout: "title",
+    kicker: "that's it",
+    title: "Make it <span class='b'>yours</span>",
+    subtitle: "edit the deck, export the JSON, open the file anywhere",
+    footnote: "← → to move · E to edit" },
+];
+/* DECK:END */
+
+/* ---------- state ---------- */
+const STORE = "sketch-slides-deck";
+let deck = load();
+let idx = 0;
+
+function load() {
+  try { const s = localStorage.getItem(STORE); if (s) return JSON.parse(s); } catch (e) {}
+  return structuredClone(DEFAULT_DECK);
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(deck)); } catch (e) {} }
+
+/* ---------- render ---------- */
+const $ = (s) => document.querySelector(s);
+const slideEl = $("#slide");
+
+/* Slide fields, in render order. `mode` says how the value is shown + edited:
+   text = inline HTML / contenteditable · src = <img>, edited via URL prompt ·
+   cols = the icon-column row. Add a layout by adding a row here — nothing else. */
+const FIELDS = [
+  { key: "kicker",   tag: "div", cls: "kicker",     mode: "text" },
+  { key: "title",    tag: "h1",  cls: "title",      mode: "text", always: true },
+  { key: "subtitle", tag: "p",   cls: "subtitle",   mode: "text" },
+  { key: "image",    tag: "img", cls: "slide-img",  mode: "src"  },
+  { key: "callout",  tag: "div", cls: "box sketch", mode: "text" },
+  { key: "cols",                                    mode: "cols" },
+  { key: "footnote", tag: "p",   cls: "footnote",   mode: "text" },
+];
+const LAYOUTS = ["title", "callout", "columns", "image"];
+
+function colHTML(c, i) {
+  return `<div class="col" data-col="${i}">
+    <div class="${c.ic || 'ic-ink'}">${ICONS[c.icon] || ''}</div>
+    <div class="heading editable" data-edit="cols.${i}.heading" data-mode="text">${c.heading || ''}</div>
+    <div class="text editable" data-edit="cols.${i}.text" data-mode="text">${c.text || ''}</div>
+  </div>`;
+}
+
+function fieldHTML(f, val) {
+  if (f.mode === "cols")
+    return val && val.length ? `<div class="cols">${val.map(colHTML).join("")}</div>` : "";
+  if (val == null && !f.always) return "";
+  if (f.mode === "src")
+    return `<img class="${f.cls} editable" data-edit="${f.key}" data-mode="src" src="${val || ''}" alt="" />`;
+  return `<${f.tag} class="${f.cls} editable" data-edit="${f.key}" data-mode="text">${val || ''}</${f.tag}>`;
+}
+
+function render() {
+  const s = deck[idx];
+  slideEl.innerHTML = FIELDS.map((f) => fieldHTML(f, s[f.key])).join("");
+
+  // chrome
+  $("#progress").style.width = ((idx + 1) / deck.length) * 100 + "%";
+  $("#counter").textContent = `${idx + 1} / ${deck.length}`;
+  const scrub = $("#scrub");
+  scrub.max = deck.length - 1; scrub.value = idx;
+  $("#layoutSel").value = s.layout || "title";
+
+  if (document.body.classList.contains("editing")) enableEditing();
+}
+
+function go(n) {
+  idx = Math.max(0, Math.min(deck.length - 1, n));
+  render();
+}
+
+/* ---------- editing ---------- */
+function enableEditing() {
+  slideEl.querySelectorAll(".editable").forEach((el) => {
+    if (el.dataset.mode === "src") {
+      el.style.cursor = "pointer";
+      el.title = "click to set image URL / path";
+      el.onclick = () => {
+        const url = prompt("Image URL or path:", el.getAttribute("src") || "");
+        if (url !== null) { setPath(deck[idx], el.dataset.edit, url); render(); }
+      };
+    } else {
+      el.setAttribute("contenteditable", "true");
+      el.oninput = () => setPath(deck[idx], el.dataset.edit, el.innerHTML);
+    }
+  });
+}
+function setPath(obj, path, val) {
+  const parts = path.split(".");
+  let o = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const k = parts[i];
+    o = o[/^\d+$/.test(k) ? Number(k) : k];
+    if (o == null) return;
+  }
+  o[parts[parts.length - 1]] = val;
+  save();
+}
+
+function toggleEdit() {
+  const on = !document.body.classList.contains("editing");
+  document.body.classList.toggle("editing", on);
+  $("#editBtn").classList.toggle("on", on);
+  $("#modeHint").textContent = on ? "editing — E to exit" : "press E to edit";
+  render();
+}
+
+const editActions = {
+  addSlide() {
+    deck.splice(idx + 1, 0, { layout: "title", kicker: "new", title: "New slide", subtitle: "double-click to edit" });
+    save(); go(idx + 1);
+  },
+  delSlide() {
+    if (deck.length <= 1) return;
+    deck.splice(idx, 1); save(); go(Math.min(idx, deck.length - 1));
+  },
+  addCol() {
+    const s = deck[idx]; s.cols = s.cols || [];
+    s.cols.push({ icon: "check", ic: "ic-blue", heading: "Heading", text: "Text" });
+    save(); render();
+  },
+  delCol() {
+    const s = deck[idx]; if (s.cols && s.cols.length) { s.cols.pop(); save(); render(); }
+  },
+  export() {
+    const blob = new Blob([JSON.stringify(deck, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "deck.json"; a.click();
+  },
+  import() { $("#importFile").click(); },
+  reset() {
+    if (confirm("Reset deck to the built-in sample?")) {
+      deck = structuredClone(DEFAULT_DECK); save(); go(0);
+    }
+  },
+};
+
+/* cycle a column's icon by clicking it (edit mode) */
+slideEl.addEventListener("click", (e) => {
+  if (!document.body.classList.contains("editing")) return;
+  const svgWrap = e.target.closest(".col > div:first-child");
+  if (!svgWrap) return;
+  const col = e.target.closest(".col");
+  const ci = Number(col.dataset.col);
+  const cur = deck[idx].cols[ci].icon || "none";
+  const nextI = (ICON_KEYS.indexOf(cur) + 1) % ICON_KEYS.length;
+  deck[idx].cols[ci].icon = ICON_KEYS[nextI];
+  save(); render();
+});
+
+/* ---------- wiring ---------- */
+$("#prev").onclick = () => go(idx - 1);
+$("#next").onclick = () => go(idx + 1);
+$("#scrub").oninput = (e) => go(Number(e.target.value));
+$("#themeBtn").onclick = () => {
+  const root = document.documentElement;
+  const dark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+  $("#themeBtn").textContent = dark ? "☀ light" : "☾ dark";
+};
+$("#editBtn").onclick = () => toggleEdit();
+$("#layoutSel").innerHTML = LAYOUTS.map((l) => `<option value="${l}">${l}</option>`).join("");
+$("#layoutSel").onchange = (e) => { deck[idx].layout = e.target.value; save(); };
+document.querySelectorAll("#editbar [data-act]").forEach((b) => {
+  b.onclick = () => editActions[b.dataset.act]();
+});
+$("#importFile").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { deck = JSON.parse(r.result); save(); go(0); } catch (err) { alert("Bad JSON"); } };
+  r.readAsText(f);
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.isContentEditable) return; // don't hijack typing
+  if (e.key === "ArrowRight") go(idx + 1);
+  else if (e.key === "ArrowLeft") go(idx - 1);
+  else if (e.key.toLowerCase() === "e") toggleEdit();
+});
+
+render();
+</script>
+</body>
+</html>
